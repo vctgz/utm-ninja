@@ -32,6 +32,10 @@ python3 -m http.server
 # open http://localhost:8000
 ```
 
+## Deploy
+
+Static site on Cloudflare Pages, connected to this repo (no build step, output dir `/`). Push to `main` and it deploys; security headers and font caching come from `_headers`.
+
 ## Credits
 
 Built with [Claude](https://claude.com/claude-code) (Claude Code) in VS Code, the original look came together with Claude Design, then I trimmed it down to plain static HTML/JS and shipped it.
