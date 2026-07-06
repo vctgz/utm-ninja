@@ -13,6 +13,7 @@ Mostly a fun project / internal tool I kept reaching for, so I put it online.
   existing `utm_*` is **replaced** rather than duplicated, and non-web schemes
   (`mailto:`, `tel:`, …) are left untouched
 - Remembers your last inputs (`localStorage`)
+- Light and dark mode - follows your system, with a manual toggle (CSS `light-dark()`, no duplicated theme styles)
 
 ## Stack
 

@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UTM Ninja — UTM Builder &amp; Concatenation Tool</title>
 <meta name="description" content="A fast, no-nonsense UTM builder. Paste one or many URLs, fill the utm_* params or pick a preset, and copy clean tagged links.">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#f6f6f8">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0f15">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Ctext%20y='.9em'%20font-size='90'%3E🥷%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="theme.js"></script>
 
 <style>
   @font-face {
@@ -36,16 +38,58 @@
   }
 
   :root {
+    color-scheme: light dark;
+
     --blue: #1e6fe6;
-    --ink: #0d0d12;
-    --bg: #f6f6f8;
+    --accent: light-dark(#1e6fe6, #6ea8ff);
+    --ring: light-dark(rgba(30,111,230,.13), rgba(110,168,255,.22));
+
+    --bg: light-dark(#f6f6f8, #0e0f15);
+    --text: light-dark(#0d0d12, #e8eaf0);
+    --text-strong: light-dark(#0a0a0e, #f4f5f9);
+    --text-soft: light-dark(#54585f, #a4a9b5);
+    --text-faint: light-dark(#9aa0ab, #737985);
+    --label: light-dark(#80858e, #8b909c);
+
+    --card-bg: light-dark(rgba(255,255,255,.74), rgba(23,25,34,.66));
+    --card-border: light-dark(rgba(30,111,230,.22), rgba(110,168,255,.2));
+    --card-shadow:
+      0 0 0 1px light-dark(rgba(30,111,230,.12), rgba(110,168,255,.1)),
+      0 0 0 6px light-dark(rgba(30,111,230,.06), rgba(110,168,255,.04)),
+      0 0 60px -8px light-dark(rgba(30,111,230,.28), rgba(30,111,230,.35)),
+      0 24px 60px -28px light-dark(rgba(13,13,18,.26), rgba(0,0,0,.6)),
+      0 2px 10px light-dark(rgba(13,13,18,.04), rgba(0,0,0,.3)),
+      inset 0 1px 0 light-dark(rgba(255,255,255,.7), rgba(255,255,255,.06));
+
+    --input-bg: light-dark(#fff, #12141c);
+    --input-border: light-dark(rgba(13,13,18,.12), rgba(255,255,255,.12));
+    --input-border-hover: light-dark(rgba(13,13,18,.22), rgba(255,255,255,.2));
+
+    --chip-bg: light-dark(rgba(255,255,255,.8), rgba(255,255,255,.06));
+    --chip-border: light-dark(rgba(13,13,18,.14), rgba(255,255,255,.14));
+    --chip-text: light-dark(#1a1a1f, #d6d9e0);
+    --chip-shadow: 0 1px 2px light-dark(rgba(13,13,18,.04), rgba(0,0,0,.2));
+
+    --divider: light-dark(rgba(13,13,18,.08), rgba(255,255,255,.08));
+    --output-bg: light-dark(#0d0d12, #08090d);
+
+    --gh-text: light-dark(#24292f, #c9d1d9);
+    --gh-bg: light-dark(#f6f8fa, #21262d);
+    --gh-bg-hover: light-dark(#f3f4f6, #30363d);
+    --gh-border: light-dark(rgba(31,35,40,.15), rgba(240,246,252,.1));
+
     --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
     --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"]  { color-scheme: dark; }
 
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans);
+    transition: background-color .25s ease, color .25s ease; }
   ::selection { background: var(--blue); color: #fff; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   @keyframes auroraA { 0%,100% { transform: translate(-6%,-4%) scale(1); }   50% { transform: translate(7%,9%) scale(1.2); } }
   @keyframes auroraB { 0%,100% { transform: translate(7%,-7%) scale(1.12); } 50% { transform: translate(-7%,5%) scale(.94); } }
@@ -56,47 +100,65 @@
 
   .aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .aurora i { position: absolute; border-radius: 50%; display: block; }
-  .aurora .a { top: -160px; left: -120px;  width: 560px; height: 560px; filter: blur(30px); background: radial-gradient(circle, rgba(30,111,230,.15), transparent 65%);  animation: auroraA 18s ease-in-out infinite; }
-  .aurora .b { top: -120px; right: -140px; width: 520px; height: 520px; filter: blur(30px); background: radial-gradient(circle, rgba(120,180,255,.20), transparent 65%); animation: auroraB 22s ease-in-out infinite; }
-  .aurora .c { bottom: -180px; left: 10%;  width: 600px; height: 600px; filter: blur(34px); background: radial-gradient(circle, rgba(90,218,178,.14), transparent 65%);  animation: auroraC 26s ease-in-out infinite; }
-  .aurora .d { bottom: -140px; right: 6%;  width: 480px; height: 480px; filter: blur(30px); background: radial-gradient(circle, rgba(115,160,255,.12), transparent 65%); animation: auroraD 20s ease-in-out infinite; }
+  .aurora .a { top: -160px; left: -120px;  width: 560px; height: 560px; filter: blur(30px); background: radial-gradient(circle, light-dark(rgba(30,111,230,.15), rgba(30,111,230,.2)), transparent 65%);   animation: auroraA 18s ease-in-out infinite; }
+  .aurora .b { top: -120px; right: -140px; width: 520px; height: 520px; filter: blur(30px); background: radial-gradient(circle, light-dark(rgba(120,180,255,.2), rgba(90,140,255,.14)), transparent 65%);  animation: auroraB 22s ease-in-out infinite; }
+  .aurora .c { bottom: -180px; left: 10%;  width: 600px; height: 600px; filter: blur(34px); background: radial-gradient(circle, light-dark(rgba(90,218,178,.14), rgba(70,190,150,.1)), transparent 65%);   animation: auroraC 26s ease-in-out infinite; }
+  .aurora .d { bottom: -140px; right: 6%;  width: 480px; height: 480px; filter: blur(30px); background: radial-gradient(circle, light-dark(rgba(115,160,255,.12), rgba(100,140,255,.1)), transparent 65%); animation: auroraD 20s ease-in-out infinite; }
 
   .content { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 56px 24px 90px; }
 
+  .theme-toggle { position: absolute; top: 18px; right: 18px; z-index: 2;
+    display: flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+    border: 1px solid transparent; border-radius: 50%; background: none; cursor: pointer;
+    color: var(--text-faint); transition: color .15s, background-color .15s, border-color .15s; }
+  .theme-toggle:hover { color: var(--text-soft); background: var(--chip-bg); border-color: var(--chip-border); }
+  .theme-toggle svg { display: block; }
+  .theme-toggle .sun { display: none; }
+  :root[data-theme="dark"] .theme-toggle .sun { display: block; }
+  :root[data-theme="dark"] .theme-toggle .moon { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
+    :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
+  }
+
   .head { text-align: center; }
-  .wordmark { margin: 0; font-family: 'Permanent Marker', cursive; font-size: 36px; font-weight: 400; line-height: 1; color: #0a0a0e; white-space: nowrap; }
-  .head svg { display: block; margin: 6px auto 0; overflow: visible; }
-  .tagline { margin: 8px 0 0; font-size: 16px; color: #54585f; letter-spacing: .01em; }
+  .wordmark { margin: 0; font-family: 'Permanent Marker', cursive; font-size: 36px; font-weight: 400; line-height: 1; color: var(--text-strong); white-space: nowrap; }
+  .head svg { display: block; margin: 6px auto 0; overflow: visible; color: var(--accent); }
+  .tagline { margin: 8px 0 0; font-size: 16px; color: var(--text-soft); letter-spacing: .01em; }
 
   .card {
     margin: 36px auto 0; max-width: 936px; padding: 28px;
-    background: rgba(255,255,255,.74);
+    background: var(--card-bg);
     backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(30,111,230,.22); border-radius: 22px;
-    box-shadow: 0 0 0 1px rgba(30,111,230,.12), 0 0 0 6px rgba(30,111,230,.06), 0 0 60px -8px rgba(30,111,230,.28), 0 24px 60px -28px rgba(13,13,18,.26), 0 2px 10px rgba(13,13,18,.04), inset 0 1px 0 rgba(255,255,255,.7);
+    border: 1px solid var(--card-border); border-radius: 22px;
+    box-shadow: var(--card-shadow);
+    transition: background-color .25s ease, border-color .25s ease;
   }
 
   .row-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
-  .label { font-size: 14px; font-weight: 600; color: var(--ink); }
-  .req { color: var(--blue); }
-  .tag { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: #9aa0ab; text-transform: uppercase; }
+  .label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .req { color: var(--accent); }
+  .tag { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--text-faint); text-transform: uppercase; }
 
-  textarea, input { font-family: var(--mono); color: var(--ink); background: #fff; border: 1.5px solid rgba(13,13,18,.12); transition: border-color .15s, box-shadow .15s; }
-  textarea:focus, input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(30,111,230,.13); }
-  ::placeholder { color: #9aa0ab; opacity: 1; }
+  textarea, input { font-family: var(--mono); color: var(--text); background: var(--input-bg);
+    border: 1.5px solid var(--input-border); caret-color: var(--accent);
+    transition: border-color .15s, box-shadow .15s, background-color .25s ease; }
+  textarea:hover, input:hover { border-color: var(--input-border-hover); }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
+  ::placeholder { color: var(--text-faint); opacity: 1; }
 
   .base { display: block; width: 100%; resize: vertical; min-height: 94px; padding: 15px 17px; border-radius: 14px; font-size: 16px; line-height: 1.5; }
 
   .presets { margin-top: 22px; }
   .presets-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
-  .section-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #80858e; }
-  .clear { background: none; border: none; cursor: pointer; font-size: 12px; font-weight: 500; color: #9aa0ab; transition: color .15s; }
-  .clear:hover { color: var(--blue); }
+  .section-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--label); }
+  .clear { background: none; border: none; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--text-faint); transition: color .15s; }
+  .clear:hover { color: var(--accent); }
 
   .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
   .preset { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer;
-    border: 1px solid rgba(13,13,18,.14); background: rgba(255,255,255,.8); color: #1a1a1f; box-shadow: 0 1px 2px rgba(13,13,18,.04);
-    transition: border-color .15s, color .15s, box-shadow .2s, transform .12s; }
+    border: 1px solid var(--chip-border); background: var(--chip-bg); color: var(--chip-text); box-shadow: var(--chip-shadow);
+    transition: border-color .15s, color .15s, background-color .2s, box-shadow .2s, transform .12s; }
   .preset:hover { transform: translateY(-1px); }
   .preset[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; box-shadow: 0 6px 14px -6px rgba(30,111,230,.5); }
 
@@ -108,10 +170,10 @@
   .field .tag { font-size: 10.5px; letter-spacing: 0; text-transform: none; }
   .field input { width: 100%; padding: 12px 15px; border-radius: 12px; font-size: 14.5px; }
 
-  .divider { height: 1px; background: rgba(13,13,18,.08); margin: 26px 0 22px; }
+  .divider { height: 1px; background: var(--divider); margin: 26px 0 22px; }
 
   .output-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .output { flex: 1; min-width: 300px; padding: 15px 17px; border-radius: 14px; background: var(--ink); overflow: hidden;
+  .output { flex: 1; min-width: 300px; padding: 15px 17px; border-radius: 14px; background: var(--output-bg); overflow: hidden;
     font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); }
   .output .lines { min-width: 0; overflow-wrap: anywhere; }
@@ -121,7 +183,7 @@
   .output .query-part { color: #83b6ff; }
   .output .empty { color: #6b6f78; }
 
-  .copy { flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 24px; min-height: 54px;
+  .copy { flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 24px; min-height: 54px; min-width: 152px;
     border: none; border-radius: 14px; cursor: pointer; color: #fff; background: var(--blue);
     font-family: 'Space Grotesk', var(--sans); font-size: 15px; font-weight: 600;
     box-shadow: 0 10px 26px -12px rgba(30,111,230,.6), inset 0 1px 0 rgba(255,255,255,.22);
@@ -131,8 +193,13 @@
   .copy.done { background: #16a34a; }
   .copy svg { display: block; }
 
-  .credit { text-align: center; margin-top: 32px; font-size: 12.5px; color: #9aa0ab; }
-  .credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(154,160,171,.55); }
+  .footer { display: flex; justify-content: center; margin-top: 36px; }
+  .gh-btn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px;
+    border: 1px solid var(--gh-border); border-radius: 6px; text-decoration: none;
+    font-size: 14px; font-weight: 500; line-height: 20px; color: var(--gh-text); background: var(--gh-bg);
+    transition: background-color .15s, border-color .15s; }
+  .gh-btn:hover { background: var(--gh-bg-hover); }
+  .gh-btn svg { display: block; }
 
   @media (prefers-reduced-motion: reduce) {
     .aurora i { animation: none !important; }
@@ -145,11 +212,16 @@
     <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>
   </div>
 
+  <button id="theme" class="theme-toggle" type="button" aria-label="Toggle color theme">
+    <svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+    <svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+  </button>
+
   <main class="content">
     <header class="head">
       <h1 class="wordmark">UTM Ninja</h1>
       <svg viewBox="0 0 150 12" width="150" height="12" aria-hidden="true">
-        <path d="M5 8 C38 3 72 2 100 4 C118 5 134 6 145 8" fill="none" stroke="#1e6fe6" stroke-width="4.5" stroke-linecap="round" opacity=".9"></path>
+        <path d="M5 8 C38 3 72 2 100 4 C118 5 134 6 145 8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity=".9"></path>
       </svg>
       <p class="tagline">UTM Builder &amp; Concatenation Tool</p>
     </header>
@@ -182,7 +254,12 @@
       </div>
     </section>
 
-    <p class="credit">fun claude project by <a href="https://bsky.app/profile/victor.dev" target="_blank" rel="noopener noreferrer">victor</a></p>
+    <footer class="footer">
+      <a class="gh-btn" href="https://github.com/vctgz/utm-ninja" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8Z"></path></svg>
+        View on GitHub
+      </a>
+    </footer>
   </main>
 </div>
 

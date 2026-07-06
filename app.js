@@ -267,6 +267,16 @@
     }
   }
 
+  // --- theme ---
+  function toggleTheme() {
+    const dark = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('utmninja_theme', next); } catch (_) { /* ignore */ }
+  }
+
   // --- init ---
   buildControls();
   load();
@@ -277,4 +287,5 @@
   els.base.addEventListener('input', () => onField('base', els.base.value));
   els.clear.addEventListener('click', clearAll);
   els.copy.addEventListener('click', copy);
+  $('theme').addEventListener('click', toggleTheme);
 })();
